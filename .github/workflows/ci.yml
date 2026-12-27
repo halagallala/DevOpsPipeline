@@ -4,30 +4,33 @@ on:
     branches: [master]
   pull_request:
     branches: [master]
-  workflow_dispatch:           # lancement manuel
+  workflow_dispatch:
 
 jobs:
-  test:                        # intégration continue
+  test:
     name: Lint et tests
     runs-on: ubuntu-latest
+    strategy:                                  
+      matrix:                                 
+        python-version: ['3.11', '3.12']       
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v4
-      - name: Installer Python
+      - name: Installer Python ${{ matrix.python-version }}        
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: ${{ matrix.python-version }}             
           cache: pip
       - name: Installer les dépendances
         run: pip install -r requirements.txt
       - name: Analyse statique (flake8)
         run: flake8 app/ tests/ --max-line-length=120
       - name: Tests
-        run: pytest tests/ -v --cov=app --cov-report=term-missing
+        run: pytest tests/ -v --cov=app --cov-report=term-missing --cov-fail-under=80   
 
-  deploy:                      # déploiement simulé
+  deploy:
     name: Déploiement staging
-    needs: test                # seulement si les tests réussissent
+    needs: test
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     environment: staging
